@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitForge AI - Personalized Fitness, Diet & Progress Coach</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+  body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  .tab-active { border-bottom: 3px solid #f97316; color: #f97316; font-weight: 700; }
+  .fade-in { animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(6px);} to {opacity:1; transform:none;} }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  .chip { transition: all .15s ease; }
+  .chip.selected { background: rgba(249,115,22,.18); border-color: #f97316; color: #fdba74; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+<!-- Header -->
+<header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-50 backdrop-blur">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-slate-950 text-xl font-black">
+        <i class="fa-solid fa-dumbbell"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-orange-400 to-amber-200 bg-clip-text text-transparent">FitForge AI</h1>
+        <p class="text-xs text-slate-400">Workout · Diet · Progress · Health Coach</p>
+      </div>
+    </div>
+    <div id="headerActions" class="hidden items-center gap-2">
+      <button onclick="downloadPDF()" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-file-pdf text-orange-400"></i> <span class="hidden sm:inline">Export Plan</span>
+      </button>
+      <button onclick="openOnboarding(true)" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-pen text-orange-400"></i> <span class="hidden sm:inline">Edit Profile</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-8">
+
+  <!-- ============ ONBOARDING ============ -->
+  <section id="onboarding" class="max-w-3xl mx-auto">
+    <div class="text-center mb-6">
+      <h2 class="text-2xl font-extrabold text-slate-100">Let's build your plan</h2>
+      <p class="text-sm text-slate-400 mt-1">Answer a few questions — your workout, diet chart and daily exercise routine will be generated instantly.</p>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+
+      <!-- Basic details -->
+      <div>
+        <h3 class="text-sm font-bold text-orange-400 mb-3 flex items-center gap-2"><i class="fa-solid fa-id-card"></i> Basic Details</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Age</label>
+            <input type="number" id="ob_age" value="24" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Gender</label>
+            <select id="ob_gender" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Weight (kg)</label>
+            <input type="number" id="ob_weight" value="70" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Height (cm)</label>
+            <input type="number" id="ob_height" value="175" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity + goal -->
+      <div>
+        <h3 class="text-sm font-bold text-orange-400 mb-3 flex items-center gap-2"><i class="fa-solid fa-bullseye"></i> Goal & Activity</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Primary Goal</label>
+            <select id="ob_goal" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+              <option value="muscle_gain">Hypertrophy (Muscle Gain)</option>
+              <option value="fat_loss">Fat Loss / Cutting</option>
+              <option value="recomp">Body Recomposition</option>
+              <option value="strength">Pure Strength / Powerlifting</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Daily Activity Level</label>
+            <select id="ob_activity" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+              <option value="sedentary">Sedentary (desk job, little movement)</option>
+              <option value="light">Lightly active (walks, light chores)</option>
+              <option value="moderate" selected>Moderately active</option>
+              <option value="high">Very active (physical job/athlete)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Workout Split</label>
+            <select id="ob_split" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+              <option value="ppl">Push - Pull - Legs (6-day)</option>
+              <option value="upper_lower">Upper - Lower (4-day)</option>
+              <option value="arnold">Arnold Split (6-day)</option>
+              <option value="full_body">Full Body (3-day)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Diet Preference</label>
+            <div class="flex gap-2 h-[38px] items-center text-xs text-slate-300">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="ob_diet" value="non_veg" checked class="accent-orange-500" /> High Protein (Non-Veg/Egg)</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="ob_diet" value="veg" class="accent-orange-500" /> Vegetarian</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health issues -->
+      <div>
+        <h3 class="text-sm font-bold text-orange-400 mb-3 flex items-center gap-2"><i class="fa-solid fa-heart-pulse"></i> Any Health Conditions?</h3>
+        <p class="text-[11px] text-slate-500 mb-2">Select all that apply — your workout and diet notes will be adjusted accordingly. This is not medical advice; consult your doctor for any condition.</p>
+        <div id="healthChips" class="flex flex-wrap gap-2">
+          <button type="button" data-val="none" class="chip selected px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">None</button>
+          <button type="button" data-val="diabetes" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">Diabetes</button>
+          <button type="button" data-val="thyroid" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">Thyroid</button>
+          <button type="button" data-val="bp" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">High BP</button>
+          <button type="button" data-val="knee" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">Knee / Joint Pain</button>
+          <button type="button" data-val="shoulder" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">Shoulder Pain</button>
+          <button type="button" data-val="pcos" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">PCOS / PCOD</button>
+          <button type="button" data-val="back" class="chip px-3 py-1.5 rounded-full border border-slate-700 bg-slate-950 text-xs">Lower Back Pain</button>
+        </div>
+      </div>
+
+      <button onclick="submitOnboarding()" class="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate My Plan
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ APP (hidden until onboarding done) ============ -->
+  <section id="appRoot" class="hidden">
+
+    <!-- Health banner -->
+    <div id="updateBanner" class="hidden mb-4 p-3 rounded-xl border border-emerald-600/40 bg-emerald-500/10 text-emerald-300 text-sm flex items-center gap-2 fade-in">
+      <i class="fa-solid fa-circle-check"></i> <span id="updateBannerText"></span>
+    </div>
+
+    <!-- Macro ribbon -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl text-center">
+        <span class="text-xs text-slate-400 uppercase tracking-wider block mb-1">Daily Target</span>
+        <span id="targetCalories" class="text-2xl font-black text-orange-400">-</span>
+        <span class="text-xs text-slate-400 ml-1">kcal</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl text-center">
+        <span class="text-xs text-slate-400 uppercase tracking-wider block mb-1">Protein</span>
+        <span id="targetProtein" class="text-2xl font-black text-sky-400">-</span>
+        <span class="text-xs text-slate-400 ml-1">g</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl text-center">
+        <span class="text-xs text-slate-400 uppercase tracking-wider block mb-1">Carbohydrates</span>
+        <span id="targetCarbs" class="text-2xl font-black text-amber-400">-</span>
+        <span class="text-xs text-slate-400 ml-1">g</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl text-center">
+        <span class="text-xs text-slate-400 uppercase tracking-wider block mb-1">Fats</span>
+        <span id="targetFats" class="text-2xl font-black text-rose-400">-</span>
+        <span class="text-xs text-slate-400 ml-1">g</span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-slate-800 mb-6 gap-6 text-sm overflow-x-auto whitespace-nowrap">
+      <button onclick="switchTab('today')" id="tabBtn-today" class="pb-3 tab-active transition"><i class="fa-solid fa-calendar-day mr-1.5"></i>Today</button>
+      <button onclick="switchTab('workout')" id="tabBtn-workout" class="pb-3 text-slate-400 hover:text-slate-200 transition"><i class="fa-solid fa-dumbbell mr-1.5"></i>Full Plan</button>
+      <button onclick="switchTab('diet')" id="tabBtn-diet" class="pb-3 text-slate-400 hover:text-slate-200 transition"><i class="fa-solid fa-utensils mr-1.5"></i>Diet Chart</button>
+      <button onclick="switchTab('progress')" id="tabBtn-progress" class="pb-3 text-slate-400 hover:text-slate-200 transition"><i class="fa-solid fa-chart-line mr-1.5"></i>Progress</button>
+      <button onclick="switchTab('health')" id="tabBtn-health" class="pb-3 text-slate-400 hover:text-slate-200 transition"><i class="fa-solid fa-heart-pulse mr-1.5"></i>Health Log</button>
+      <button onclick="switchTab('ai')" id="tabBtn-ai" class="pb-3 text-slate-400 hover:text-slate-200 transition"><i class="fa-solid fa-robot mr-1.5"></i>AI Coach</button>
+    </div>
+
+    <!-- TODAY -->
+    <div id="tab-today" class="space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-200">Today's Exercise</h3>
+        <div class="flex gap-1" id="daySelector"></div>
+      </div>
+      <div id="todayContainer"></div>
+    </div>
+
+    <!-- FULL WORKOUT PLAN -->
+    <div id="tab-workout" class="hidden space-y-6">
+      <div id="workoutContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+    </div>
+
+    <!-- DIET -->
+    <div id="tab-diet" class="hidden space-y-6">
+      <div id="healthNotesContainer" class="hidden mb-2"></div>
+      <div id="dietContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="tab-progress" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2"><i class="fa-solid fa-weight-scale text-orange-400"></i> Log Today's Weight</h3>
+        <div class="flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Weight (kg)</label>
+            <input type="number" step="0.1" id="progWeight" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm w-32 focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div class="flex-1 min-w-[180px]">
+            <label class="block text-xs text-slate-400 mb-1">Note (optional)</label>
+            <input type="text" id="progNote" placeholder="e.g. felt strong today" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+          <button onclick="logProgress()" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl transition">Log Entry</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-chart-line text-orange-400"></i> Weight Trend</h3>
+          <button onclick="runWeeklyAIUpdate()" class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center gap-2">
+            <i class="fa-solid fa-robot text-orange-400"></i> Get AI Weekly Diet Update
+          </button>
+        </div>
+        <div id="chartContainer" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-slate-200 mb-3">Log History</h3>
+        <div id="progressHistory" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- HEALTH LOG -->
+    <div id="tab-health" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2"><i class="fa-solid fa-notes-medical text-orange-400"></i> Log a Symptom / Health Note</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">What's going on?</label>
+            <input type="text" id="healthIssueInput" placeholder="e.g. knee pain during squats, high sugar reading" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Severity</label>
+            <select id="healthSeverity" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:border-orange-500 focus:outline-none">
+              <option value="mild">Mild</option>
+              <option value="moderate">Moderate</option>
+              <option value="severe">Severe</option>
+            </select>
+          </div>
+          <button onclick="logHealth()" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl transition">Log</button>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-3"><i class="fa-solid fa-circle-info mr-1"></i>This is a personal journal, not a diagnosis. For severe or persistent issues, please see a doctor.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-slate-200 mb-3">Health History</h3>
+        <div id="healthHistory" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- AI COACH -->
+    <div id="tab-ai" class="hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto shadow-xl">
+        <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-800">
+          <div class="w-8 h-8 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center"><i class="fa-solid fa-brain"></i></div>
+          <div>
+            <h3 class="font-bold text-slate-200">FitForge AI Assistant</h3>
+            <p class="text-xs text-slate-400">Ask about form, diet swaps, or say "weekly update" for a progress-based diet check</p>
+          </div>
+        </div>
+        <div id="chatBox" class="h-72 overflow-y-auto space-y-3 p-3 bg-slate-950 rounded-xl border border-slate-800 text-sm mb-4"></div>
+        <div class="flex gap-2">
+          <input type="text" id="userInput" placeholder="E.g. Desi diet me 140g protein kaise pura karein?" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:border-orange-500 focus:outline-none" onkeypress="if(event.key==='Enter') sendQuestion()" />
+          <button onclick="sendQuestion()" class="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl transition">Send</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+/* ============================ STATE ============================ */
+let state = {
+  profile: null,
+  targets: null,
+  progress: [],   // {date, weight, note}
+  health: [],     // {date, issue, severity}
+  chat: [],       // {role, text}
+  selectedDay: (new Date().getDay() + 6) % 7 // 0=Mon .. 6=Sun
+};
+let memoryFallback = {}; // used if window.storage isn't available
+
+async function storageGet(key) {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get(key, false);
+      return r ? JSON.parse(r.value) : null;
+    }
+  } catch (e) { /* key not found or storage unavailable */ }
+  return memoryFallback[key] ?? null;
+}
+async function storageSet(key, value) {
+  try {
+    if (window.storage) {
+      await window.storage.set(key, JSON.stringify(value), false);
+    }
+  } catch (e) { /* ignore, fall back to memory */ }
+  memoryFallback[key] = value;
+}
+
+/* ============================ HEALTH CHIP SELECT ============================ */
+document.getElementById('healthChips').addEventListener('click', (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  const val = btn.dataset.val;
+  const chips = [...document.querySelectorAll('#healthChips .chip')];
+  if (val === 'none') {
+    chips.forEach(c => c.classList.toggle('selected', c.dataset.val === 'none'));
+  } else {
+    document.querySelector('#healthChips .chip[data-val="none"]').classList.remove('selected');
+    btn.classList.toggle('selected');
+    const anySelected = chips.some(c => c.dataset.val !== 'none' && c.classList.contains('selected'));
+    if (!anySelected) document.querySelector('#healthChips .chip[data-val="none"]').classList.add('selected');
+  }
+});
+
+/* ============================ DATA: WORKOUTS ============================ */
+const EX = {
+  push: { label: "Push (Chest / Shoulders / Triceps)", exercises: [
+    { name: "Incline Dumbbell Press", sets: "4 x 8-10", note: "Upper chest focus, 2 min rest" },
+    { name: "Flat Barbell Bench Press", sets: "3 x 6-8", note: "Progressive overload" },
+    { name: "Standing Dumbbell Lateral Raise", sets: "4 x 12-15", note: "Side delt width", avoidIf: "shoulder", alt: { name: "Cable Lateral Raise (light, controlled)", sets: "3 x 15", note: "Lower load, pain-free range only" } },
+    { name: "Overhead Barbell Press", sets: "3 x 8", note: "Full shoulder development", avoidIf: "shoulder", alt: { name: "Machine Chest Press (shoulder-friendly)", sets: "3 x 10", note: "Skips overhead strain" } },
+    { name: "Cable Overhead Tricep Extension", sets: "3 x 12", note: "Long head stretch" }
+  ]},
+  pull: { label: "Pull (Back / Rear Delts / Biceps)", exercises: [
+    { name: "Lat Pulldowns (Neutral Grip)", sets: "4 x 8-10", note: "Full vertical stretch" },
+    { name: "Chest Supported T-Bar Row", sets: "4 x 10", note: "Mid back thickness" },
+    { name: "Face Pulls with Rope", sets: "3 x 15", note: "Rear delt & rotator cuff health" },
+    { name: "Deadlift (Conventional)", sets: "3 x 5", note: "Heavy compound pull", avoidIf: "back", alt: { name: "Chest Supported Row (machine)", sets: "3 x 10", note: "Spares the lower back" } },
+    { name: "Incline Dumbbell Bicep Curls", sets: "3 x 10-12", note: "Deep bicep stretch" }
+  ]},
+  legs: { label: "Legs (Quads / Hamstrings / Calves)", exercises: [
+    { name: "Barbell Back Squats", sets: "4 x 6-8", note: "Quad overload", avoidIf: "knee", alt: { name: "Leg Press (controlled, partial range)", sets: "4 x 10", note: "Low-impact, knee-friendly quad builder" } },
+    { name: "Romanian Deadlifts (Dumbbells)", sets: "3 x 8-10", note: "Hamstring hinge" },
+    { name: "Leg Extensions", sets: "3 x 12-15", note: "Peak quad contraction", avoidIf: "knee", alt: { name: "Wall Sit + Straight Leg Raises", sets: "3 x 30-45s", note: "Builds quads without knee shear" } },
+    { name: "Standing Calf Raises", sets: "4 x 15", note: "Full stretch at bottom" }
+  ]},
+  upper: { label: "Upper Body (Full)", exercises: [
+    { name: "Flat Barbell Bench Press", sets: "4 x 8", note: "Chest strength" },
+    { name: "Chest Supported Row", sets: "4 x 10", note: "Back thickness" },
+    { name: "Seated Dumbbell Shoulder Press", sets: "3 x 10", note: "Shoulder size", avoidIf: "shoulder", alt: { name: "Incline Push-ups", sets: "3 x 15", note: "Pain-free pressing volume" } },
+    { name: "Lat Pulldown", sets: "3 x 10", note: "Back width" },
+    { name: "EZ Bar Curl + Rope Pushdown (superset)", sets: "3 x 12 each", note: "Arm finisher" }
+  ]},
+  lower: { label: "Lower Body (Full)", exercises: [
+    { name: "Barbell Back Squats", sets: "4 x 6-8", note: "Quad & glute strength", avoidIf: "knee", alt: { name: "Leg Press", sets: "4 x 10", note: "Knee-friendly alternative" } },
+    { name: "Romanian Deadlift", sets: "3 x 8-10", note: "Posterior chain", avoidIf: "back", alt: { name: "Lying Hamstring Curl", sets: "3 x 12", note: "Hamstring work, low spine load" } },
+    { name: "Walking Lunges", sets: "3 x 12/leg", note: "Unilateral strength", avoidIf: "knee", alt: { name: "Glute Bridges", sets: "3 x 15", note: "Glute focus, minimal knee load" } },
+    { name: "Standing Calf Raise", sets: "4 x 15", note: "Calf development" }
+  ]},
+  fullA: { label: "Full Body A", exercises: [
+    { name: "Barbell Back Squats", sets: "3 x 8", note: "Lower body base", avoidIf: "knee", alt: { name: "Leg Press", sets: "3 x 10", note: "Knee-friendly" } },
+    { name: "Flat Bench Press", sets: "3 x 8", note: "Push strength" },
+    { name: "Chest Supported Row", sets: "3 x 10", note: "Pull strength" },
+    { name: "Plank", sets: "3 x 40s", note: "Core stability" }
+  ]},
+  fullB: { label: "Full Body B", exercises: [
+    { name: "Romanian Deadlift", sets: "3 x 8", note: "Posterior chain", avoidIf: "back", alt: { name: "Leg Curl Machine", sets: "3 x 12", note: "Hamstrings, low spine load" } },
+    { name: "Seated Shoulder Press", sets: "3 x 10", note: "Shoulder strength", avoidIf: "shoulder", alt: { name: "Incline Push-ups", sets: "3 x 15", note: "Pain-free pressing" } },
+    { name: "Lat Pulldown", sets: "3 x 10", note: "Back width" },
+    { name: "Farmer's Carry", sets: "3 x 30m", note: "Grip & core" }
+  ]},
+  fullC: { label: "Full Body C", exercises: [
+    { name: "Walking Lunges", sets: "3 x 12/leg", note: "Unilateral legs", avoidIf: "knee", alt: { name: "Glute Bridge", sets: "3 x 15", note: "Knee-safe glute work" } },
+    { name: "Incline Dumbbell Press", sets: "3 x 10", note: "Upper chest" },
+    { name: "T-Bar Row", sets: "3 x 10", note: "Mid back" },
+    { name: "Hanging Knee Raise", sets: "3 x 12", note: "Core" }
+  ]},
+  chestBack: { label: "Chest & Back", exercises: [
+    { name: "Flat Bench Press", sets: "4 x 8", note: "Chest strength" },
+    { name: "Weighted Pull-ups / Lat Pulldown", sets: "4 x 8", note: "Back width" },
+    { name: "Incline Dumbbell Flye", sets: "3 x 12", note: "Chest stretch" },
+    { name: "Chest Supported Row", sets: "3 x 10", note: "Back thickness" }
+  ]},
+  shouldersArms: { label: "Shoulders & Arms", exercises: [
+    { name: "Seated Barbell Overhead Press", sets: "4 x 8", note: "Shoulder mass", avoidIf: "shoulder", alt: { name: "Cable Lateral Raise (light)", sets: "3 x 15", note: "Pain-free side delt work" } },
+    { name: "Lateral Raise", sets: "3 x 15", note: "Side delts" },
+    { name: "Barbell Curl", sets: "3 x 10", note: "Bicep mass" },
+    { name: "Rope Pushdown", sets: "3 x 12", note: "Tricep isolation" }
+  ]},
+  rest: { label: "Rest Day", exercises: [] }
+};
+
+const SPLITS = {
+  ppl: ["push","pull","legs","push","pull","legs","rest"],
+  upper_lower: ["upper","lower","rest","upper","lower","rest","rest"],
+  full_body: ["fullA","rest","fullB","rest","fullC","rest","rest"],
+  arnold: ["chestBack","shouldersArms","legs","chestBack","shouldersArms","legs","rest"]
+};
+const DAY_NAMES = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+/* ============================ DATA: DIET ============================ */
+const dietData = {
+  non_veg: [
+    { meal: "Meal 1: Breakfast", items: "4 Whole Boiled Eggs + 2 slices Whole Wheat Toast + 1 Banana", protein: "28g" },
+    { meal: "Meal 2: Lunch", items: "150g Grilled Chicken Breast (or Fish) + 1 cup Rice + Green Salad", protein: "45g" },
+    { meal: "Meal 3: Pre-Workout Snack", items: "1 scoop Whey Protein + 1 Apple or Oats with Peanut Butter", protein: "27g" },
+    { meal: "Meal 4: Dinner", items: "150g Paneer or 4 Egg Bhurji + 2 Chapatis + Dal / Curd", protein: "35g" }
+  ],
+  veg: [
+    { meal: "Meal 1: Breakfast", items: "100g Paneer stir-fry + 2 Besan Chillas + 1 glass Milk / Soya Milk", protein: "32g" },
+    { meal: "Meal 2: Lunch", items: "1.5 cup Rajma/Chole + 1 cup Rice + 1 bowl Curd + Salad", protein: "28g" },
+    { meal: "Meal 3: Evening Snack", items: "50g Roasted Peanuts/Chana + 1 scoop Plant/Whey Protein", protein: "30g" },
+    { meal: "Meal 4: Dinner", items: "100g Soya Chunks Curry + 2 Rotis + Green Sabzi", protein: "42g" }
+  ]
+};
+
+const HEALTH_NOTES = {
+  diabetes: "Diabetes: Prefer low-GI carbs (oats, brown rice, whole wheat) over white rice/refined sugar. Spread carbs evenly across meals and monitor blood sugar as advised by your doctor.",
+  thyroid: "Thyroid: Include iodine-rich foods (dairy, eggs) and avoid taking thyroid medication close to soy or high-fibre meals — leave a gap as your doctor recommends.",
+  bp: "High BP: Reduce added salt, pickles and papad. Favor fresh fruit, potassium-rich veggies (banana, spinach) and limit processed/packaged snacks.",
+  knee: "Knee/Joint Pain: Workout swaps low-impact alternatives on leg days. Warm up well and avoid deep loaded knee flexion if it causes pain.",
+  shoulder: "Shoulder Pain: Overhead pressing movements are swapped for shoulder-friendly alternatives. Stop any exercise that causes sharp pain.",
+  pcos: "PCOS/PCOD: Favor high-fibre, low-sugar meals and consistent protein at each meal to help manage insulin sensitivity.",
+  back: "Lower Back Pain: Heavy spinal-loading movements (deadlifts) are swapped for machine-based alternatives that protect the lower back."
+};
+
+/* ============================ ONBOARDING ============================ */
+function getSelectedHealth() {
+  return [...document.querySelectorAll('#healthChips .chip.selected')].map(c => c.dataset.val).filter(v => v !== 'none');
+}
+
+async function submitOnboarding() {
+  const profile = {
+    age: parseInt(document.getElementById('ob_age').value) || 24,
+    gender: document.getElementById('ob_gender').value,
+    weight: parseFloat(document.getElementById('ob_weight').value) || 70,
+    height: parseFloat(document.getElementById('ob_height').value) || 175,
+    goal: document.getElementById('ob_goal').value,
+    activity: document.getElementById('ob_activity').value,
+    split: document.getElementById('ob_split').value,
+    dietType: document.querySelector('input[name="ob_diet"]:checked').value,
+    healthIssues: getSelectedHealth()
+  };
+  state.profile = profile;
+  computeTargets();
+  state.chat = [{ role: 'bot', text: greetingText() }];
+  await persistAll();
+  document.getElementById('onboarding').classList.add('hidden');
+  document.getElementById('appRoot').classList.remove('hidden');
+  document.getElementById('headerActions').classList.remove('hidden');
+  renderAll();
+}
+
+function openOnboarding(prefill) {
+  if (prefill && state.profile) {
+    const p = state.profile;
+    document.getElementById('ob_age').value = p.age;
+    document.getElementById('ob_gender').value = p.gender;
+    document.getElementById('ob_weight').value = p.weight;
+    document.getElementById('ob_height').value = p.height;
+    document.getElementById('ob_goal').value = p.goal;
+    document.getElementById('ob_activity').value = p.activity;
+    document.getElementById('ob_split').value = p.split;
+    document.querySelector(`input[name="ob_diet"][value="${p.dietType}"]`).checked = true;
+    document.querySelectorAll('#healthChips .chip').forEach(c => {
+      c.classList.toggle('selected', p.healthIssues.includes(c.dataset.val) || (p.healthIssues.length === 0 && c.dataset.val === 'none'));
+    });
+  }
+  document.getElementById('appRoot').classList.add('hidden');
+  document.getElementById('onboarding').classList.remove('hidden');
+}
+
+/* ============================ TARGET CALC ============================ */
+function computeTargets() {
+  const p = state.profile;
+  const activityMult = { sedentary: 28, light: 31, moderate: 33, high: 36 };
+  let cals = p.weight * (activityMult[p.activity] || 33);
+  let protein = p.weight * 2.0;
+  if (p.goal === 'fat_loss') cals -= 400;
+  if (p.goal === 'muscle_gain') cals += 300;
+  const fats = Math.round((cals * 0.25) / 9);
+  const carbs = Math.round((cals - (protein * 4) - (fats * 9)) / 4);
+  state.targets = { calories: Math.round(cals), protein: Math.round(protein), carbs, fats };
+}
+
+/* ============================ RENDER ============================ */
+function renderAll() {
+  renderMacros();
+  renderDaySelector();
+  renderToday();
+  renderWorkout();
+  renderDiet();
+  renderProgress();
+  renderHealth();
+  renderChat();
+}
+
+function renderMacros() {
+  const t = state.targets;
+  document.getElementById('targetCalories').innerText = t.calories.toLocaleString();
+  document.getElementById('targetProtein').innerText = t.protein;
+  document.getElementById('targetCarbs').innerText = t.carbs;
+  document.getElementById('targetFats').innerText = t.fats;
+}
+
+function renderDaySelector() {
+  const el = document.getElementById('daySelector');
+  el.innerHTML = DAY_NAMES.map((d, i) => `
+    <button onclick="selectDay(${i})" class="px-2.5 py-1.5 text-xs rounded-lg border ${i === state.selectedDay ? 'bg-orange-500 text-slate-950 border-orange-500 font-bold' : 'bg-slate-900 border-slate-800 text-slate-400'}">${d}</button>
+  `).join('');
+}
+function selectDay(i) { state.selectedDay = i; renderDaySelector(); renderToday(); }
+
+function dayGroupKey() {
+  return SPLITS[state.profile.split][state.selectedDay];
+}
+
+function applyHealthSwap(exercises) {
+  const issues = state.profile.healthIssues;
+  return exercises.map(ex => {
+    if (ex.avoidIf && issues.includes(ex.avoidIf)) {
+      return { name: ex.alt.name, sets: ex.alt.sets, note: ex.alt.note, swapped: true, original: ex.name };
+    }
+    return ex;
+  });
+}
+
+function renderToday() {
+  const key = dayGroupKey();
+  const group = EX[key];
+  const container = document.getElementById('todayContainer');
+  if (key === 'rest') {
+    container.innerHTML = `
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+        <i class="fa-solid fa-couch text-3xl text-orange-400 mb-3"></i>
+        <h4 class="font-bold text-slate-200">Rest Day</h4>
+        <p class="text-sm text-slate-400 mt-1">Light walk, stretching or mobility work recommended. Let your muscles recover.</p>
+      </div>`;
+    return;
+  }
+  const exercises = applyHealthSwap(group.exercises);
+  container.innerHTML = `
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <h3 class="text-sm font-bold text-orange-400 border-b border-slate-800 pb-3 mb-3">${group.label}</h3>
+      <div class="space-y-3">
+        ${exercises.map(ex => `
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/80">
+            <div class="text-sm font-semibold text-slate-200">${ex.name} ${ex.swapped ? `<span class="text-[10px] font-normal text-emerald-400 ml-1"><i class="fa-solid fa-shield-heart"></i> swapped for your health</span>` : ''}</div>
+            <div class="text-xs text-orange-300/90 font-mono mt-0.5">${ex.sets}</div>
+            <div class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-circle-info text-[10px] text-slate-500 mr-1"></i>${ex.note}${ex.swapped ? ` (original: ${ex.original})` : ''}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function renderWorkout() {
+  const days = SPLITS[state.profile.split];
+  const container = document.getElementById('workoutContainer');
+  container.innerHTML = days.map((key, i) => {
+    const group = EX[key];
+    if (key === 'rest') {
+      return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg opacity-70">
+        <h3 class="text-sm font-bold text-slate-400 border-b border-slate-800 pb-3 mb-3">${DAY_NAMES[i]}: Rest</h3>
+        <p class="text-xs text-slate-500">Recovery day — light stretching or walk.</p>
+      </div>`;
+    }
+    const exercises = applyHealthSwap(group.exercises);
+    return `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <h3 class="text-sm font-bold text-orange-400 border-b border-slate-800 pb-3 mb-3">${DAY_NAMES[i]}: ${group.label}</h3>
+      <div class="space-y-3">
+        ${exercises.map(ex => `
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/80">
+            <div class="text-sm font-semibold text-slate-200">${ex.name}</div>
+            <div class="text-xs text-orange-300/90 font-mono mt-0.5">${ex.sets}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${ex.note}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDiet() {
+  const meals = dietData[state.profile.dietType] || dietData.non_veg;
+  document.getElementById('dietContainer').innerHTML = meals.map(m => `
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-center mb-2">
+          <h4 class="font-bold text-sm text-slate-200">${m.meal}</h4>
+          <span class="text-xs bg-orange-500/20 text-orange-400 font-bold px-2 py-0.5 rounded-full border border-orange-500/30">${m.protein} Protein</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">${m.items}</p>
+      </div>
+    </div>`).join('');
+
+  const notesBox = document.getElementById('healthNotesContainer');
+  const issues = state.profile.healthIssues;
+  if (issues.length) {
+    notesBox.classList.remove('hidden');
+    notesBox.innerHTML = `
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
+        <h4 class="text-sm font-bold text-amber-300 mb-2 flex items-center gap-2"><i class="fa-solid fa-shield-heart"></i> Notes for your health conditions</h4>
+        <ul class="text-xs text-amber-200/90 space-y-1.5 list-disc list-inside">
+          ${issues.map(i => `<li>${HEALTH_NOTES[i]}</li>`).join('')}
+        </ul>
+      </div>`;
+  } else {
+    notesBox.classList.add('hidden');
+  }
+}
+
+/* ============================ PROGRESS TRACKING ============================ */
+async function logProgress() {
+  const w = parseFloat(document.getElementById('progWeight').value);
+  if (!w) return;
+  const note = document.getElementById('progNote').value.trim();
+  state.progress.push({ date: new Date().toISOString().slice(0,10), weight: w, note });
+  state.progress.sort((a,b) => a.date.localeCompare(b.date));
+  document.getElementById('progWeight').value = '';
+  document.getElementById('progNote').value = '';
+  await persistAll();
+  renderProgress();
+}
+
+function renderProgress() {
+  const list = state.progress;
+  const hist = document.getElementById('progressHistory');
+  hist.innerHTML = list.length ? [...list].reverse().map(e => `
+    <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
+      <span class="text-slate-300">${e.date} — <b class="text-orange-400">${e.weight} kg</b></span>
+      <span class="text-slate-500 text-xs">${e.note || ''}</span>
+    </div>`).join('') : `<p class="text-slate-500 text-sm">No entries yet. Log your weight to start tracking.</p>`;
+
+  const chartEl = document.getElementById('chartContainer');
+  if (list.length < 2) {
+    chartEl.innerHTML = `<p class="text-slate-500 text-sm py-8 text-center">Log at least 2 entries to see your trend chart.</p>`;
+    return;
+  }
+  const w = 640, h = 200, pad = 30;
+  const weights = list.map(e => e.weight);
+  const min = Math.min(...weights) - 1, max = Math.max(...weights) + 1;
+  const xStep = (w - pad * 2) / (list.length - 1);
+  const pts = list.map((e, i) => {
+    const x = pad + i * xStep;
+    const y = h - pad - ((e.weight - min) / (max - min)) * (h - pad * 2);
+    return `${x},${y}`;
+  });
+  const circles = list.map((e, i) => {
+    const [x, y] = pts[i].split(',');
+    return `<circle cx="${x}" cy="${y}" r="4" fill="#f97316" /><title>${e.date}: ${e.weight}kg</title>`;
+  }).join('');
+  chartEl.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" class="w-full min-w-[500px]">
+      <polyline points="${pts.join(' ')}" fill="none" stroke="#f97316" stroke-width="2.5" />
+      ${circles}
+    </svg>`;
+}
+
+/* ============================ HEALTH LOG ============================ */
+async function logHealth() {
+  const issue = document.getElementById('healthIssueInput').value.trim();
+  if (!issue) return;
+  const severity = document.getElementById('healthSeverity').value;
+  state.health.push({ date: new Date().toISOString().slice(0,10), issue, severity });
+  document.getElementById('healthIssueInput').value = '';
+  await persistAll();
+  renderHealth();
+}
+
+function renderHealth() {
+  const el = document.getElementById('healthHistory');
+  const sevColor = { mild: 'text-emerald-400', moderate: 'text-amber-400', severe: 'text-rose-400' };
+  el.innerHTML = state.health.length ? [...state.health].reverse().map(e => `
+    <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
+      <span class="text-slate-300">${e.date} — ${e.issue}</span>
+      <span class="text-xs font-bold ${sevColor[e.severity]}">${e.severity}</span>
+    </div>`).join('') : `<p class="text-slate-500 text-sm">No health notes logged yet.</p>`;
+}
+
+/* ============================ AI CHAT ============================ */
+function greetingText() {
+  return "👋 Namaste! Main aapka AI Fitness Coach hoon. Workout form, diet swaps ya plateaus ke baare mein kuch bhi poochiye — ya 'weekly update' bolke apne progress ke hisab se diet check karwaiye!";
+}
+
+function renderChat() {
+  const chat = document.getElementById('chatBox');
+  chat.innerHTML = state.chat.map(m => m.role === 'bot'
+    ? `<div class="bg-slate-900 p-3 rounded-lg border border-slate-800 text-slate-300"><b>Coach:</b> ${m.text}</div>`
+    : `<div class="bg-orange-500/10 border border-orange-500/20 p-3 rounded-lg text-orange-200 text-right"><b>Aap:</b> ${m.text}</div>`
+  ).join('');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendQuestion() {
+  const input = document.getElementById('userInput');
+  const query = input.value.trim();
+  if (!query) return;
+  state.chat.push({ role: 'user', text: query });
+  input.value = '';
+  renderChat();
+
+  const q = query.toLowerCase();
+  if (q.includes('weekly') || q.includes('update')) {
+    await runWeeklyAIUpdate();
+    return;
+  }
+  let answer = "Great question! Hypertrophy ke liye progressive overload (har hafte thoda weight/rep add karna) aur bodyweight x 1.8-2g protein intake sabse crucial hota hai. Form ko clean rakhein!";
+  if (q.includes('protein')) {
+    answer = state.profile.dietType === 'veg'
+      ? "Vegetarian me Paneer, Soya chunks, Dahi, Besan chilla aur Whey/Plant isolate se 120g+ protein aram se reach ho sakta hai!"
+      : "Chicken breast, eggs, fish aur whey protein se aapka daily protein target aram se pura ho sakta hai — har meal me ek protein source rakhein.";
+  } else if (q.includes('pain') || q.includes('dard') || q.includes('injury')) {
+    answer = "Agar exercise karte waqt pain ho raha hai, to please isse 'Health Log' tab me note kar dein, aur us movement ko rok kar kisi doctor/physio se consult karein. Main aapke liye safer alternative exercises already apply kar chuka hoon agar aapne related health issue select kiya hai.";
+  } else if (q.includes('sleep') || q.includes('neend')) {
+    answer = "Recovery ke liye 7-8 ghante ki neend zaruri hai — muscle repair aur hormone balance dono isi par depend karte hain.";
+  }
+  state.chat.push({ role: 'bot', text: answer });
+  await persistAll();
+  renderChat();
+}
+
+async function runWeeklyAIUpdate() {
+  switchTab('ai');
+  if (state.progress.length < 2) {
+    state.chat.push({ role: 'bot', text: "Weekly update ke liye mujhe kam se kam 2 weight entries chahiye. Progress tab me jaake apna weight log karein, phir dobara try karein!" });
+    await persistAll();
+    renderChat();
+    return;
+  }
+  const sorted = [...state.progress].sort((a,b) => a.date.localeCompare(b.date));
+  const last = sorted[sorted.length - 1];
+  const lastDate = new Date(last.date);
+  let ref = sorted[0];
+  for (const e of sorted) {
+    const days = (lastDate - new Date(e.date)) / 86400000;
+    if (days <= 8) { ref = e; break; }
+  }
+  const days = Math.max(1, (lastDate - new Date(ref.date)) / 86400000);
+  const deltaKg = last.weight - ref.weight;
+  const weeklyRate = deltaKg / (days / 7);
+  const w = state.profile.weight;
+  const goal = state.profile.goal;
+
+  let calDelta = 0, reasoning = '';
+  if (goal === 'fat_loss') {
+    const expectedMin = -0.01 * w, expectedMax = -0.005 * w;
+    if (weeklyRate > expectedMin) { calDelta = -150; reasoning = `Aapka weight loss expected rate (${expectedMax.toFixed(2)} se ${expectedMin.toFixed(2)} kg/week) se dheema hai. Calories thoda kam kar rahe hain.`; }
+    else if (weeklyRate < expectedMax) { calDelta = 150; reasoning = `Aap expected rate se fast weight lose kar rahe hain — muscle loss se bachne ke liye calories thoda badha rahe hain.`; }
+    else { reasoning = `Aap on track hain! Fat loss steady pace par ho raha hai — koi change nahi kar rahe.`; }
+  } else if (goal === 'muscle_gain') {
+    const expectedMin = 0.0025 * w, expectedMax = 0.005 * w;
+    if (weeklyRate < expectedMin) { calDelta = 150; reasoning = `Weight gain expected rate se kam hai — surplus thoda badha rahe hain taaki muscle gain ho sake.`; }
+    else if (weeklyRate > expectedMax * 1.5) { calDelta = -100; reasoning = `Aap bahut fast gain kar rahe hain jisse fat gain zyada ho sakta hai — calories thoda trim kar rahe hain.`; }
+    else { reasoning = `Growth rate healthy range me hai — plan same rakh rahe hain.`; }
+  } else {
+    reasoning = `Aapka goal maintenance/recomp hai — weight roughly stable rehna chahiye. Trend track karte rahein.`;
+    if (Math.abs(weeklyRate) > 0.005 * w) { calDelta = weeklyRate > 0 ? -100 : 100; reasoning += ` Thoda drift dikh raha hai, isliye calories ko halka adjust kar rahe hain.`; }
+  }
+
+  if (calDelta !== 0) {
+    state.targets.calories += calDelta;
+    state.targets.fats = Math.round((state.targets.calories * 0.25) / 9);
+    state.targets.carbs = Math.round((state.targets.calories - (state.targets.protein * 4) - (state.targets.fats * 9)) / 4);
+  }
+
+  let caution = '';
+  const riskIssues = state.profile.healthIssues.filter(i => ['diabetes','bp','thyroid'].includes(i));
+  if (riskIssues.length) {
+    caution = ` ⚠️ Aapne ${riskIssues.join(', ')} select kiya hai — bade calorie changes se pehle apne doctor/dietitian se zaroor consult karein.`;
+  }
+
+  const summary = `📊 Weekly Progress Check: ${ref.date} me ${ref.weight}kg → ${last.date} me ${last.weight}kg (${deltaKg>=0?'+':''}${deltaKg.toFixed(1)}kg). ${reasoning}${calDelta !== 0 ? ` Naya target: ${state.targets.calories} kcal/day.` : ''}${caution}`;
+  state.chat.push({ role: 'bot', text: summary });
+  await persistAll();
+  renderChat();
+  renderMacros();
+
+  if (calDelta !== 0) {
+    document.getElementById('updateBannerText').innerText = `Diet updated based on this week's progress — new target: ${state.targets.calories} kcal/day.`;
+    document.getElementById('updateBanner').classList.remove('hidden');
+    setTimeout(() => document.getElementById('updateBanner').classList.add('hidden'), 6000);
+  }
+}
+
+/* ============================ TABS ============================ */
+function switchTab(tab) {
+  ['today','workout','diet','progress','health','ai'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.add('hidden');
+    document.getElementById(`tabBtn-${t}`).className = 'pb-3 text-slate-400 hover:text-slate-200 transition';
+  });
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+  document.getElementById(`tabBtn-${tab}`).className = 'pb-3 tab-active transition';
+}
+
+/* ============================ PDF EXPORT ============================ */
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.text("FitForge AI - Personalized Fitness & Diet Blueprint", 15, 20);
+  doc.text(`Daily Calorie Goal: ${state.targets.calories} kcal`, 15, 35);
+  doc.text(`Protein Target: ${state.targets.protein} g`, 15, 45);
+  doc.text(`Carbs Target: ${state.targets.carbs} g | Fats: ${state.targets.fats} g`, 15, 55);
+  if (state.profile.healthIssues.length) {
+    doc.text(`Health considerations: ${state.profile.healthIssues.join(', ')}`, 15, 65);
+  }
+  doc.text("Plan generated by FitForge AI. Keep consistency and maintain progressive overload!", 15, 80);
+  doc.save("FitForge_Personalized_Plan.pdf");
+}
+
+/* ============================ PERSISTENCE ============================ */
+async function persistAll() {
+  await storageSet('fitforge-profile', state.profile);
+  await storageSet('fitforge-targets', state.targets);
+  await storageSet('fitforge-progress', state.progress);
+  await storageSet('fitforge-health', state.health);
+  await storageSet('fitforge-chat', state.chat);
+}
+
+async function loadAll() {
+  const profile = await storageGet('fitforge-profile');
+  if (!profile) return false;
+  state.profile = profile;
+  state.targets = (await storageGet('fitforge-targets')) || null;
+  if (!state.targets) computeTargets();
+  state.progress = (await storageGet('fitforge-progress')) || [];
+  state.health = (await storageGet('fitforge-health')) || [];
+  state.chat = (await storageGet('fitforge-chat')) || [{ role: 'bot', text: greetingText() }];
+  return true;
+}
+
+/* ============================ INIT ============================ */
+(async function init() {
+  const hasProfile = await loadAll();
+  if (hasProfile) {
+    document.getElementById('onboarding').classList.add('hidden');
+    document.getElementById('appRoot').classList.remove('hidden');
+    document.getElementById('headerActions').classList.remove('hidden');
+    renderAll();
+  }
+})();
+</script>
+</body>
+</html>
